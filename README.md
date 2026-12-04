@@ -14,38 +14,16 @@ Frontend con Bootstrap 5 y base de datos PostgreSQL.
 
 | Requisito | Versión | Notas |
 |---|---|---|
-| PHP | 8.1 o superior | Extensiones `curl` y `pdo_pgsql` activas (ver paso 2) |
+| PHP | 8.1 o superior | Extensiones `curl` y `pdo_pgsql` activas en `php.ini` |
 | PostgreSQL | 13 o superior | |
 | Cuenta de Stripe | — | Solo se usa el modo de prueba; no pide datos bancarios |
-| Stripe CLI | última | Para recibir webhooks en `localhost` (ver paso 6) |
+| Stripe CLI | última | Para recibir webhooks en `localhost` (ver paso 4) |
 
 Los comandos están para PowerShell en Windows; en Linux o macOS son equivalentes.
 
 ## Instalación
 
-### 1. Descargar el proyecto
-
-```powershell
-git clone https://github.com/juanesvanegas/wallet.git
-cd wallet
-```
-
-### 2. Activar las extensiones de PHP
-
-Abre el `php.ini` que usa tu PHP (`php --ini` muestra la ruta; en XAMPP es `C:\xampp\php\php.ini`) y quita el `;` del inicio de estas líneas:
-
-```ini
-extension=curl
-extension=pdo_pgsql
-```
-
-Comprueba que quedaron activas:
-
-```powershell
-php -m | Select-String "curl|pdo_pgsql"
-```
-
-### 3. Configuración
+### 1. Configuración
 
 ```powershell
 Copy-Item .env.example .env
@@ -61,14 +39,14 @@ Edita `.env`:
 | `APP_DEBUG` | `true` muestra el detalle de los errores (útil en desarrollo). Viene en `false` para no exponer datos como la conexión a la BD. |
 | `DB_*` | Conexión a PostgreSQL. |
 | `STRIPE_SECRET_KEY` | Llave secreta de prueba (`sk_test_...`). Ver abajo cómo obtenerla. |
-| `STRIPE_WEBHOOK_SECRET` | Secreto de firma de los webhooks (`whsec_...`). Ver el paso 6. |
+| `STRIPE_WEBHOOK_SECRET` | Secreto de firma de los webhooks (`whsec_...`). Ver el paso 4. |
 | `CURL_CA_BUNDLE` | Ruta a un archivo de certificados para cURL. Déjalo vacío salvo que las llamadas a Stripe fallen con `unable to get local issuer certificate` (pasa en XAMPP para Windows); en ese caso usa `C:/xampp/apache/bin/curl-ca-bundle.crt`. |
 
 **Llave de Stripe:** en el [Dashboard de Stripe](https://dashboard.stripe.com) activa el **modo de prueba** (interruptor *Test mode* / *Sandbox*), entra a [Developers → API keys](https://dashboard.stripe.com/test/apikeys), pulsa **Reveal test key** en *Secret key* y copia el valor completo (`sk_test_...`). La *Publishable key* (`pk_test_...`) no se usa. Nunca uses una llave `sk_live_`: cobra dinero real.
 
 > `.env` contiene secretos: no se sube al repositorio y está fuera de `public/`, así que el servidor web nunca lo expone.
 
-### 4. Base de datos
+### 2. Base de datos
 
 ```powershell
 createdb -U postgres stripe_wallet
@@ -79,7 +57,7 @@ Si Windows no encuentra `createdb` o `psql`, están en la carpeta `bin` de Postg
 
 El script crea las tablas y dos usuarios de prueba con su billetera en cero. Se puede ejecutar de nuevo sin perder datos.
 
-### 5. Servidor
+### 3. Servidor
 
 ```powershell
 php -S localhost:8000 -t public
@@ -89,7 +67,7 @@ Abre <http://localhost:8000>.
 
 La carpeta pública es `public/`. Con Apache o Nginx, el *document root* debe apuntar ahí y no a la raíz del proyecto, y `APP_URL` debe ser la URL con la que se abre la app.
 
-### 6. Webhooks en local (Stripe CLI)
+### 4. Webhooks en local (Stripe CLI)
 
 Stripe solo puede enviar webhooks a una URL pública. En desarrollo, Stripe CLI recibe los eventos y los reenvía a `localhost`.
 
@@ -101,7 +79,7 @@ winget install Stripe.StripeCli
 
 Cierra y vuelve a abrir la terminal para que reconozca el comando `stripe`. Otras formas de instalarlo (scoop, macOS, Linux): <https://docs.stripe.com/stripe-cli>.
 
-En otra terminal, con el servidor del paso 5 corriendo:
+En otra terminal, con el servidor del paso 3 corriendo:
 
 ```powershell
 stripe login
